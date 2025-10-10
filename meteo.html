@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Météo Tchad</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #e0f7fa, #bbdefb);
+            color: #1a237e;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+        }
+
+        header {
+            background: linear-gradient(to right, #1a237e, #3949ab);
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-top: 8px;
+        }
+
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            padding: 24px;
+        }
+
+        .map-section, .weather-section {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .map-title {
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #1a237e;
+            font-size: 1.25rem;
+            text-align: center;
+        }
+
+        .map-container {
+            height: 380px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        /* ✨ Liste des villes */
+        .city-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .city-btn {
+            padding: 8px 14px;
+            background: #e8eaf6;
+            color: #1a237e;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+            min-width: 100px;
+        }
+
+        .city-btn:hover {
+            background: #c5cae9;
+            transform: translateY(-2px);
+        }
+
+        .message-box {
+            text-align: center;
+            padding: 32px 20px;
+            border-radius: 16px;
+            margin: 20px 0;
+            font-size: 1.1rem;
+            color: #546e7a;
+            background: #f8fbff;
+            border: 1px dashed #c5cae9;
+        }
+
+        .current-weather {
+            background: linear-gradient(135deg, #42a5f5, #1e88e5);
+            color: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            text-align: center;
+            box-shadow: 0 6px 16px rgba(30, 136, 229, 0.25);
+        }
+
+        .current-temp {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 12px 0;
+        }
+
+        .weather-icon {
+            font-size: 4rem;
+            margin: 12px 0;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .weather-desc {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            text-transform: capitalize;
+        }
+
+        .weather-details {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .detail i {
+            font-size: 1.6rem;
+            margin-bottom: 6px;
+        }
+
+        .forecast-title {
+            text-align: center;
+            margin: 24px 0 16px;
+            color: #1a237e;
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .forecast-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+        }
+
+        .forecast-day {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            transition: transform 0.25s ease;
+            border: 1px solid #e8eaf6;
+        }
+
+        .forecast-day:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .temp-max {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #d32f2f;
+        }
+
+        .temp-min {
+            font-size: 1.1rem;
+            color: #1976d2;
+            margin-bottom: 8px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #546e7a;
+            font-size: 0.9rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            h1 {
+                font-size: 1.7rem;
+            }
+            .current-temp {
+                font-size: 2.4rem;
+            }
+            .weather-icon {
+                font-size: 3.2rem;
+            }
+            .city-list {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .city-btn {
+                width: auto;
+                min-width: 90px;
+                font-size: 0.85rem;
+                padding: 7px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-sun"></i> Météo du Tchad</h1>
+            <p class="subtitle">Prévisions météorologiques sur 7 jours pour les principales villes</p>
+        </header>
+
+        <div class="content">
+            <div class="map-section">
+                <div class="map-title">Carte du Tchad – Cliquez sur une ville</div>
+                <div class="map-container">
+                    <div id="map"></div>
+                </div>
+
+                <!-- ✨ Liste des 11 villes -->
+                <div class="city-list">
+                    <button class="city-btn" onclick="loadWeather('ndjamena')">N'Djamena</button>
+                    <button class="city-btn" onclick="loadWeather('moundou')">Moundou</button>
+                    <button class="city-btn" onclick="loadWeather('sarh')">Sarh</button>
+                    <button class="city-btn" onclick="loadWeather('abeche')">Abéché</button>
+                    <button class="city-btn" onclick="loadWeather('mongo')">Mongo</button>
+                    <button class="city-btn" onclick="loadWeather('bongor')">Bongor</button>
+                    <button class="city-btn" onclick="loadWeather('koumra')">Koumra</button>
+                    <button class="city-btn" onclick="loadWeather('pala')">Pala</button>
+                    <button class="city-btn" onclick="loadWeather('doba')">Doba</button>
+                    <button class="city-btn" onclick="loadWeather('ati')">Ati</button>
+                    <button class="city-btn" onclick="loadWeather('faya')">Faya-Largeau</button>
+                </div>
+            </div>
+
+            <div class="weather-section">
+                <div id="noSelection" class="message-box">
+                    <i class="fas fa-map-marker-alt fa-2x" style="color: #90a4ae;"></i>
+                    <h3 style="margin: 12px 0; color: #3949ab;">Ville non sélectionnée</h3>
+                    <p>Cliquez sur une ville ci-dessous ou sur la carte.</p>
+                </div>
+
+                <div id="loading" class="message-box" style="display:none;">
+                    <i class="fas fa-spinner fa-spin fa-2x" style="color: #1e88e5;"></i>
+                    <h3 style="margin: 12px 0;">Chargement en cours…</h3>
+                    <p>Récupération des données météo…</p>
+                </div>
+
+                <div id="error" class="message-box" style="display:none; border-color: #ffcdd2; background: #fff8f8; color: #c62828;">
+                    <i class="fas fa-exclamation-triangle fa-2x" style="color: #e53935;"></i>
+                    <h3 style="margin: 12px 0; color: #d32f2f;">Erreur de chargement</h3>
+                    <p>Impossible de récupérer les données. Veuillez réessayer.</p>
+                </div>
+
+                <div id="weatherDisplay" style="display:none;">
+                    <div class="current-weather">
+                        <h3 id="currentCity">Ville</h3>
+                        <div class="weather-icon" id="currentIcon"></div>
+                        <div class="current-temp" id="currentTemp"></div>
+                        <div class="weather-desc" id="currentDesc"></div>
+                        <div class="weather-details">
+                            <div class="detail">
+                                <i class="fas fa-temperature-low"></i>
+                                <div>Min: <span id="currentMin"></span></div>
+                            </div>
+                            <div class="detail">
+                                <i class="fas fa-temperature-high"></i>
+                                <div>Max: <span id="currentMax"></span></div>
+                            </div>
+                            <div class="detail">
+                                <i class="fas fa-wind"></i>
+                                <div>Vent: <span id="currentWind"></span></div>
+                            </div>
+                            <div class="detail">
+                                <i class="fas fa-tint"></i>
+                                <div>Humidité: <span id="currentHumidity"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="forecast-title">Prévisions sur 7 jours</h3>
+                    <div class="forecast-container" id="forecastContainer"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Application Météo du Tchad &copy; 2025 – Données : OpenWeatherMap</p>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const API_KEY = "b05e99587135ce5aee1aa4687f5cdeac";
+
+        // ✅ 11 villes du Tchad avec coordonnées précises
+        const cities = {
+            ndjamena: { lat: 12.1048, lon: 15.0445, name: "N'Djamena" },
+            moundou: { lat: 8.5667, lon: 16.0833, name: "Moundou" },
+            sarh: { lat: 9.1444, lon: 18.3908, name: "Sarh" },
+            abeche: { lat: 13.8267, lon: 20.8333, name: "Abéché" },
+            mongo: { lat: 12.3167, lon: 18.7167, name: "Mongo" },
+            bongor: { lat: 9.2833, lon: 15.3667, name: "Bongor" },
+            koumra: { lat: 8.9167, lon: 17.5667, name: "Koumra" },
+            pala: { lat: 9.3667, lon: 14.9167, name: "Pala" },
+            doba: { lat: 8.6500, lon: 16.0000, name: "Doba" },
+            ati: { lat: 13.2333, lon: 18.3333, name: "Ati" },
+            faya: { lat: 17.9167, lon: 19.0833, name: "Faya-Largeau" }
+        };
+
+        let map;
+        let markers = {};
+
+        function initMap() {
+            map = L.map('map').setView([12.134, 18.732], 6);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            Object.keys(cities).forEach(cityKey => {
+                const city = cities[cityKey];
+                const marker = L.marker([city.lat, city.lon])
+                    .addTo(map)
+                    .bindPopup(`<b>${city.name}</b><br><button onclick="loadWeather('${cityKey}')" style="margin-top:8px;padding:6px 12px;background:#1e88e5;color:white;border:none;border-radius:6px;cursor:pointer;">Voir la météo</button>`);
+                markers[cityKey] = marker;
+            });
+        }
+
+        const getIcon = id => {
+            if (id >= 200 && id < 300) return "fa-bolt";
+            if (id >= 300 && id < 600) return "fa-cloud-rain";
+            if (id >= 600 && id < 700) return "fa-snowflake";
+            if (id >= 700 && id < 800) return "fa-smog";
+            if (id === 800) return "fa-sun";
+            return "fa-cloud-sun";
+        };
+
+        async function loadWeather(cityKey) {
+            const city = cities[cityKey];
+            const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${city.lat}&lon=${city.lon}&units=metric&lang=fr&appid=${API_KEY}`;
+
+            toggleDisplay('loading', true);
+            toggleDisplay('error', false);
+            toggleDisplay('weatherDisplay', false);
+            toggleDisplay('noSelection', false);
+
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                showWeather(data, city.name);
+                toggleDisplay('weatherDisplay', true);
+                if (map && markers[cityKey]) {
+                    map.setView([city.lat, city.lon], 8);
+                    markers[cityKey].openPopup();
+                }
+            } catch {
+                toggleDisplay('error', true);
+            } finally {
+                toggleDisplay('loading', false);
+            }
+        }
+
+        function showWeather(data, cityName) {
+            const current = data.list[0];
+            document.getElementById('currentCity').textContent = cityName;
+            document.getElementById('currentTemp').textContent = Math.round(current.main.temp) + "°C";
+            document.getElementById('currentDesc').textContent = current.weather[0].description;
+            document.getElementById('currentMin').textContent = Math.round(current.main.temp_min) + "°C";
+            document.getElementById('currentMax').textContent = Math.round(current.main.temp_max) + "°C";
+            document.getElementById('currentWind').textContent = current.wind.speed + " km/h";
+            document.getElementById('currentHumidity').textContent = current.main.humidity + "%";
+            document.getElementById('currentIcon').innerHTML = `<i class="fas ${getIcon(current.weather[0].id)}"></i>`;
+
+            const container = document.getElementById('forecastContainer');
+            container.innerHTML = '';
+            const today = new Date();
+
+            const dailyData = [];
+            for (let i = 0; i < 7; i++) {
+                const targetDate = new Date(today);
+                targetDate.setDate(today.getDate() + i);
+                targetDate.setHours(12, 0, 0, 0);
+
+                let closest = null;
+                let minDiff = Infinity;
+                for (const f of data.list) {
+                    const diff = Math.abs(new Date(f.dt * 1000) - targetDate);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closest = f;
+                    }
+                }
+                if (closest) dailyData.push({ date: targetDate, data: closest });
+            }
+
+            dailyData.forEach((day, i) => {
+                const item = day.data;
+                let label = i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : day.date.toLocaleDateString('fr-FR', { weekday: 'long' }).replace(/^\w/, c => c.toUpperCase());
+                const dateStr = day.date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+                const max = Math.round(item.main.temp_max);
+                const min = Math.round(item.main.temp_min);
+                const icon = getIcon(item.weather[0].id);
+
+                container.innerHTML += `
+                    <div class="forecast-day">
+                        <div><strong>${label}</strong></div>
+                        <div style="font-size:0.9rem; color:#546e7a; margin:4px 0;">${dateStr}</div>
+                        <div class="weather-icon"><i class="fas ${icon}"></i></div>
+                        <div class="temp-max">${max}°C</div>
+                        <div class="temp-min">${min}°C</div>
+                        <div style="font-size:0.85rem; color:#666; margin-top:6px;">${item.weather[0].description.charAt(0).toUpperCase() + item.weather[0].description.slice(1)}</div>
+                    </div>`;
+            });
+        }
+
+        const toggleDisplay = (id, show) => {
+            document.getElementById(id).style.display = show ? 'block' : 'none';
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            toggleDisplay('noSelection', true);
+        });
+    </script>
+</body>
+</html>
